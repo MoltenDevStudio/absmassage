@@ -3,7 +3,7 @@ import React, { useRef, useState } from 'react'
 import '../styles/Mailchimp.scss'
 
 const signupUrl = 'https://massage-newsletter-ingress.vercel.app/api/newsletter-signup'
-const successMessage = 'Thanks! Please check your inbox to confirm your subscription.'
+const successMessage = 'Thanks. If this address can subscribe, check your inbox for a confirmation link.'
 const errorMessage = 'Sorry, we couldn’t submit your subscription. Please try again shortly.'
 
 function Mailchimp() {
@@ -22,13 +22,15 @@ function Mailchimp() {
     setLoading(true)
     setMessage('')
     setFailed(false)
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 30000)
     try {
       const response = await fetch(signupUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'omit',
         redirect: 'error',
-        signal: AbortSignal.timeout(30000),
+        signal: controller.signal,
         body: JSON.stringify({ email, firstName, website }),
       })
       if (response.status !== 202) throw new Error('Signup unavailable')
@@ -39,6 +41,7 @@ function Mailchimp() {
       setFailed(true)
       setMessage(errorMessage)
     } finally {
+      clearTimeout(timeout)
       pending.current = false
       setLoading(false)
     }
